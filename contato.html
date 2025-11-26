@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Contato - Loja de Móveis</title>
+    <style>
+        /* Shared styles */
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            color: #333;
+            background: #f5f5f5
+        }
+        
+        header {
+            background: #fff;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px
+        }
+        
+        a.logo {
+            font-weight: 700;
+            text-decoration: none;
+            color: inherit;
+            font-size: 20px
+        }
+        
+        nav a {
+            margin: 0 8px;
+            text-decoration: none;
+            color: #333;
+            font-weight: 600
+        }
+        
+        nav a:hover {
+            color: #000
+        }
+        
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px
+        }
+        
+        .produtos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center
+        }
+        
+        .produto {
+            background: #fff;
+            border: 1px solid #e6e6e6;
+            border-radius: 10px;
+            padding: 16px;
+            width: 260px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03)
+        }
+        
+        .produto img {
+            width: 100%;
+            border-radius: 8px;
+            height: 160px;
+            object-fit: cover
+        }
+        
+        button.add-cart-btn {
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: #fff;
+            cursor: pointer
+        }
+        
+        footer {
+            background: #333;
+            color: #fff;
+            text-align: center;
+            padding: 18px;
+            margin-top: 40px
+        }
+        
+        .cart-count {
+            background: #222;
+            color: #fff;
+            padding: 2px 7px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 6px
+        }
+        /* cart panel */
+        
+        #cart-panel {
+            position: fixed;
+            right: 0;
+            top: 0;
+            height: 100vh;
+            width: 360px;
+            max-width: 90%;
+            background: #fff;
+            box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+            transform: translateX(100%);
+            transition: transform .25s;
+            display: flex;
+            flex-direction: column;
+            z-index: 9999
+        }
+        
+        #cart-panel.open {
+            transform: translateX(0)
+        }
+        
+        #cart-items {
+            padding: 16px;
+            overflow: auto;
+            flex: 1
+        }
+        
+        .cart-footer {
+            padding: 16px;
+            border-top: 1px solid #eee
+        }
+        
+        .cart-item {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 12px
+        }
+        
+        .cart-item img {
+            width: 64px;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 6px
+        }
+        
+        .actions button {
+            margin-left: 6px
+        }
+        
+        @media(max-width:700px) {
+            header {
+                padding: 10px
+            }
+            .produto {
+                width: 100%
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <a class="logo" href="index.html">Loja de Móveis</a>
+        <nav>
+            <a href="index.html">Início</a>
+
+            <a href="produtos.html">Produtos</a><a href="ofertas.html">Ofertas</a><a href="contato.html">Contato</a><a href="Entrar.html">Entrar</a>
+            <button id="cart-button">🛒 <span id="cart-count" class="cart-count">0</span></button>
+        </nav>
+    </header>
+    <main class="container">
+        <h1>Contato</h1>
+        <p>Preencha o formulário abaixo e entraremos em contato.</p>
+        <form onsubmit="event.preventDefault(); alert('Mensagem enviada (demo).');" style="max-width:600px">
+            <div style="display:flex;flex-direction:column;gap:8px">
+                <input type="text" name="nome" placeholder="Seu nome" required style="padding:10px;border-radius:6px;border:1px solid #ccc">
+                <input type="email" name="email" placeholder="Seu e-mail" required style="padding:10px;border-radius:6px;border:1px solid #ccc">
+                <textarea name="mensagem" placeholder="Mensagem" rows="6" style="padding:10px;border-radius:6px;border:1px solid #ccc"></textarea>
+                <button type="submit" style="padding:10px 12px;border-radius:8px;border:none;background:#333;color:#fff;cursor:pointer">Enviar</button>
+            </div>
+        </form>
+    </main>
+    <footer>
+        <p>&copy; 2025 Loja de Móveis. Todos os direitos reservados.</p>
+    </footer>
+    <aside id="cart-panel" aria-hidden="true">
+        <header><strong>Carrinho</strong><button id="close-cart">✕</button></header>
+        <div id="cart-items"></div>
+        <div class="cart-footer">
+            <div>Total: R$ <span id="cart-total">0,00</span></div>
+            <div style="margin-top:8px"><button id="checkout" class="cart-btn">Finalizar compra</button> <button id="clear-cart" class="add-cart-btn">Limpar</button></div>
+        </div>
+    </aside>
+    <script>
+        (function() {
+            const CART_KEY = 'loja_carrinho_v1';
+
+            function readCart() {
+                try {
+                    return JSON.parse(localStorage.getItem(CART_KEY)) || []
+                } catch {
+                    return []
+                }
+            }
+
+            function writeCart(c) {
+                localStorage.setItem(CART_KEY, JSON.stringify(c));
+                renderCart();
+                updateCount();
+            }
+
+            function formatMoney(n) {
+                return Number(n).toFixed(2).replace('.', ',')
+            }
+
+            function updateCount() {
+                const c = readCart().reduce((s, i) => s + i.qty, 0);
+                document.getElementById('cart-count').textContent = c;
+            }
+
+            function renderCart() {
+                const items = readCart();
+                const container = document.getElementById('cart-items');
+                const totalEl = document.getElementById('cart-total');
+                if (!container || !totalEl) return;
+                container.innerHTML = '';
+                let total = 0;
+                if (items.length === 0) {
+                    container.innerHTML = '<p>Seu carrinho está vazio.</p>';
+                } else {
+                    items.forEach((it, idx) => {
+                        total += it.price * it.qty;
+                        const div = document.createElement('div');
+                        div.className = 'cart-item';
+                        div.innerHTML = '<img src="' + (it.img || '') + '"><div style="flex:1"><strong>' + it.name + '</strong><div>R$ ' + formatMoney(it.price) + ' x ' + it.qty + '</div></div><div class="actions"><button data-index="' + idx + '" class="qty-minus">−</button><button data-index="' + idx + '" class="qty-plus">+</button><button data-index="' + idx + '" class="remove">Remover</button></div>';
+                        container.appendChild(div);
+                    });
+                    // attach events
+                    container.querySelectorAll('.qty-plus').forEach(b => b.onclick = () => {
+                        const i = Number(b.dataset.index);
+                        const c = readCart();
+                        c[i].qty++;
+                        writeCart(c);
+                    });
+                    container.querySelectorAll('.qty-minus').forEach(b => b.onclick = () => {
+                        const i = Number(b.dataset.index);
+                        const c = readCart();
+                        c[i].qty = Math.max(1, c[i].qty - 1);
+                        writeCart(c);
+                    });
+                    container.querySelectorAll('.remove').forEach(b => b.onclick = () => {
+                        const i = Number(b.dataset.index);
+                        const c = readCart();
+                        c.splice(i, 1);
+                        writeCart(c);
+                    });
+                }
+                totalEl.textContent = formatMoney(total);
+            }
+
+            function addToCart(item) {
+                const c = readCart();
+                const idx = c.findIndex(x => x.name === item.name && x.price === item.price);
+                if (idx >= 0) c[idx].qty += 1;
+                else c.push(item);
+                writeCart(c);
+            }
+            document.addEventListener('click', e => {
+                const t = e.target;
+                if (t.classList && t.classList.contains('add-cart-btn')) {
+                    const name = t.dataset.name || 'Produto';
+                    const price = Number(t.dataset.price || 0);
+                    const img = t.dataset.img || '';
+                    addToCart({
+                        name,
+                        price,
+                        qty: 1,
+                        img
+                    });
+                    t.textContent = 'Adicionado ✓';
+                    setTimeout(() => t.textContent = 'Adicionar ao carrinho', 900);
+                }
+            });
+            document.getElementById('cart-button').addEventListener('click', () => {
+                const panel = document.getElementById('cart-panel');
+                panel.classList.toggle('open');
+                renderCart();
+            });
+            document.getElementById('close-cart').addEventListener('click', () => {
+                document.getElementById('cart-panel').classList.remove('open');
+            });
+            document.getElementById('clear-cart').addEventListener('click', () => {
+                localStorage.removeItem(CART_KEY);
+                renderCart();
+                updateCount();
+            });
+            document.getElementById('checkout').addEventListener('click', () => {
+                alert('Compra finalizada - demo. Total: R$ ' + document.getElementById('cart-total').textContent);
+            });
+            // init
+            updateCount();
+            renderCart();
+        })();
+    </script>
+</body>
+
+</html>
